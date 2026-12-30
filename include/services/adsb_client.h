@@ -23,6 +23,8 @@ constexpr size_t kMaxAircraft = 64;
 
 size_t aircraftCount();
 const Aircraft* aircraftList();
+/** Remove positions older than the retention window; true when the list changed. */
+bool expireStale();
 
 /** Hook invoked during long HTTP I/O (e.g. wifiLoop). Optional. */
 using PollFn = void (*)();

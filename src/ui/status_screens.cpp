@@ -71,6 +71,9 @@ void applyLineStyle(const TextLine& line) {
 }
 
 void drawTextBlock(uint16_t bg, uint16_t fg, const TextLine* lines, size_t count) {
+  if (displayIsSleeping()) {
+    return;
+  }
   tft.fillScreen(bg);
   tft.setTextColor(fg, bg);
   tft.setTextDatum(textdatum_t::middle_center);
@@ -183,6 +186,9 @@ void drawSpinnerDots() {
 }  // namespace
 
 void statusScreenConnectingBegin(const char* ssid) {
+  if (displayIsSleeping()) {
+    return;
+  }
   const char* name = (ssid != nullptr && ssid[0] != '\0') ? ssid : "network";
   strncpy(s_connecting_ssid, name, sizeof(s_connecting_ssid) - 1);
   s_connecting_ssid[sizeof(s_connecting_ssid) - 1] = '\0';
@@ -197,6 +203,9 @@ void statusScreenConnectingBegin(const char* ssid) {
 }
 
 void statusScreenConnectingTick() {
+  if (displayIsSleeping()) {
+    return;
+  }
   if (!s_connecting_text_drawn) {
     drawConnectingText();
   }

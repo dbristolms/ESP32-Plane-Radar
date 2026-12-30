@@ -61,6 +61,7 @@ int s_scale_label_h = 0;
 lgfx::LovyanGFX* s_draw = &tft;
 LGFX_Sprite s_frame(&tft);
 bool s_frame_ready = false;
+bool s_show_callsign = false;
 
 class DrawScope {
  public:
@@ -228,17 +229,6 @@ void initPalette() {
       tft.color565(radar::kFooterBgR, radar::kFooterBgG, radar::kFooterBgB);
 }
 
-constexpr float kKmPerDeg = 111.0f;
-
-void offsetKmFromCenter(float lat, float lon, float* dx_km, float* dy_km,
-                        float* dist_km) {
-  *dx_km =
-      static_cast<float>(lon - services::location::lon()) * kKmPerDeg;
-  *dy_km =
-      static_cast<float>(lat - services::location::lat()) * kKmPerDeg;
-  *dist_km = sqrtf((*dx_km) * (*dx_km) + (*dy_km) * (*dy_km));
-}
-
 float innerRingMaxKm() {
   const float outer_km = radar::rangeCurrent().outer_km;
   return outer_km * (static_cast<float>(radar::kGridOuterRadius -
@@ -246,7 +236,7 @@ float innerRingMaxKm() {
                      static_cast<float>(radar::kGridOuterRadius));
 }
 
-/** Flat lat/lon as x/y: 1° ≈ 111 km, north = screen up. */
+/** Latitude-adjusted local offsets; north = screen up. */
 void latLonToScreen(float lat, float lon, int* out_x, int* out_y) {
   const float outer_km = radar::rangeCurrent().outer_km;
   const float px_per_km = static_cast<float>(radar::kGridOuterRadius) / outer_km;
@@ -254,7 +244,7 @@ void latLonToScreen(float lat, float lon, int* out_x, int* out_y) {
   float dx_km = 0.0f;
   float dy_km = 0.0f;
   float dist_km = 0.0f;
-  offsetKmFromCenter(lat, lon, &dx_km, &dy_km, &dist_km);
+  services::location::offsetKmFromCenter(lat, lon, &dx_km, &dy_km, &dist_km);
 
   *out_x = radar::kCenterX + static_cast<int>(lroundf(dx_km * px_per_km));
   *out_y = radar::kCenterY - static_cast<int>(lroundf(dy_km * px_per_km));
@@ -278,7 +268,7 @@ bool beyondRingEdgeDotFromLatLon(float lat, float lon, int* out_x, int* out_y) {
   float dx_km = 0.0f;
   float dy_km = 0.0f;
   float dist_km = 0.0f;
-  offsetKmFromCenter(lat, lon, &dx_km, &dy_km, &dist_km);
+  services::location::offsetKmFromCenter(lat, lon, &dx_km, &dy_km, &dist_km);
   if (dist_km < 0.01f) {
     return false;
   }
@@ -412,8 +402,8 @@ void applyTagStyle() {
 int measureTagBlockWidth(const services::adsb::Aircraft& plane) {
   applyTagStyle();
   int max_w = 0;
-  const char* identity =
-      plane.route[0] != '\0' ? plane.route : plane.callsign;
+  const char* identity = aircraftIdentityLabel(
+      plane, services::settings::alternateFlightLabels(), s_show_callsign);
   if (identity[0] != '\0') {
     const int w = s_draw->textWidth(identity);
     if (w > max_w) {
@@ -460,8 +450,8 @@ void drawAircraftTag(int x, int y, const services::adsb::Aircraft& plane) {
   }
   ly = std::max(1, std::min(ly, radar::kSize - block_h - 1));
 
-  const char* identity =
-      plane.route[0] != '\0' ? plane.route : plane.callsign;
+  const char* identity = aircraftIdentityLabel(
+      plane, services::settings::alternateFlightLabels(), s_show_callsign);
   if (identity[0] != '\0') {
     s_draw->setTextColor(radar::kColorLabel, radar::kColorBackground);
     s_draw->drawString(identity, anchor_x, ly);
@@ -611,7 +601,8 @@ void drawAircraft() {
     float dx_km = 0.0f;
     float dy_km = 0.0f;
     float dist_km = 0.0f;
-    offsetKmFromCenter(planes[i].lat, planes[i].lon, &dx_km, &dy_km, &dist_km);
+    services::location::offsetKmFromCenter(
+        planes[i].lat, planes[i].lon, &dx_km, &dy_km, &dist_km);
 
     if (isInsideOuterRingKm(dist_km)) {
       int x = 0;
@@ -651,9 +642,11 @@ void drawAircraft() {
                     planes[i].gs_knots, radar::kColorTrackVector);
     drawHeadingTriangle(x, y, planes[i].nose_deg, radar::kColorAircraft);
   }
-  for (size_t d = 0; d < draw_count; ++d) {
-    const size_t i = items[d].index;
-    drawAircraftTag(items[d].x, items[d].y, planes[i]);
+  if (aircraftLabelsVisible(n, services::settings::declutterThreshold())) {
+    for (size_t d = 0; d < draw_count; ++d) {
+      const size_t i = items[d].index;
+      drawAircraftTag(items[d].x, items[d].y, planes[i]);
+    }
   }
 }
 
@@ -803,7 +796,15 @@ void renderFrame() {
 
 }  // namespace
 
+void radarDisplayAdvanceAircraftLabels() {
+  s_show_callsign =
+      services::settings::alternateFlightLabels() ? !s_show_callsign : false;
+}
+
 void radarDisplayDraw() {
+  if (displayIsSleeping()) {
+    return;
+  }
   initPalette();
   initLabelMetrics();
 
@@ -821,6 +822,9 @@ void radarDisplayDraw() {
 }
 
 void radarDisplayRefreshAircraft() {
+  if (displayIsSleeping()) {
+    return;
+  }
   initPalette();
 
   if (ensureFrameSprite()) {

@@ -1,6 +1,7 @@
 #include "services/radar_location.h"
 
 #include <Preferences.h>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 
@@ -34,6 +35,12 @@ bool validLatLon(double lat, double lon) {
   return lat >= -90.0 && lat <= 90.0 && lon >= -180.0 && lon <= 180.0;
 }
 
+bool parseLatLon(const char* lat_str, const char* lon_str, double& lat,
+                 double& lon) {
+  return parseCoord(lat_str, &lat) && parseCoord(lon_str, &lon) &&
+         validLatLon(lat, lon);
+}
+
 void persist(double lat, double lon) {
   Preferences prefs;
   prefs.begin(kPrefsNamespace, false);
@@ -64,13 +71,29 @@ double lat() { return s_lat; }
 
 double lon() { return s_lon; }
 
+void offsetKmFromCenter(double lat, double lon, float* east_km, float* north_km,
+                        float* distance_km) {
+  constexpr double kKmPerDeg = 111.0;
+  constexpr double kDegToRad = 0.017453292519943295;
+  const double longitude_delta = std::remainder(lon - s_lon, 360.0);
+  const double east =
+      longitude_delta * kKmPerDeg * std::cos(s_lat * kDegToRad);
+  const double north = (lat - s_lat) * kKmPerDeg;
+  *east_km = static_cast<float>(east);
+  *north_km = static_cast<float>(north);
+  *distance_km = static_cast<float>(std::hypot(east, north));
+}
+
+bool validFromStrings(const char* lat_str, const char* lon_str) {
+  double lat = 0.0;
+  double lon = 0.0;
+  return parseLatLon(lat_str, lon_str, lat, lon);
+}
+
 bool saveFromStrings(const char* lat_str, const char* lon_str) {
   double lat = 0.0;
   double lon = 0.0;
-  if (!parseCoord(lat_str, &lat) || !parseCoord(lon_str, &lon)) {
-    return false;
-  }
-  if (!validLatLon(lat, lon)) {
+  if (!parseLatLon(lat_str, lon_str, lat, lon)) {
     return false;
   }
   persist(lat, lon);

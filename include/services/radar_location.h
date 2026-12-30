@@ -9,6 +9,13 @@ void init();
 double lat();
 double lon();
 
+/** Local east/north offsets and distance, with latitude-scaled longitude. */
+void offsetKmFromCenter(double lat, double lon, float* east_km, float* north_km,
+                        float* distance_km);
+
+/** Check portal coordinates without changing saved or active settings. */
+bool validFromStrings(const char* lat_str, const char* lon_str);
+
 /** Parse portal strings, validate, persist to NVS, update runtime values. */
 bool saveFromStrings(const char* lat_str, const char* lon_str);
 

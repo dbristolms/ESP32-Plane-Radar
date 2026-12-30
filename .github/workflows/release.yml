@@ -40,6 +40,8 @@ jobs:
         run: |
           pio run -e supermini
           pio run -t merge -e supermini
+          pio run -e waveshare_s3_touch
+          pio run -t merge -e waveshare_s3_touch
 
       - name: Package release files
         run: |
@@ -50,6 +52,8 @@ jobs:
           mkdir -p dist
           cp .pio/build/supermini/firmware-merged.bin "dist/plane-radar-${VERSION}-full.bin"
           cp .pio/build/supermini/firmware.bin "dist/plane-radar-${VERSION}-ota.bin"
+          cp .pio/build/waveshare_s3_touch/firmware-merged.bin "dist/plane-radar-waveshare_s3_touch-${VERSION}-full.bin"
+          cp .pio/build/waveshare_s3_touch/firmware.bin "dist/plane-radar-waveshare_s3_touch-${VERSION}-ota.bin"
           for image in dist/*.bin; do
             sha256sum "$image" > "${image}.sha256"
           done

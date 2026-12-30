@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plane Radar - User Operations Guide</title>
+<style>
+  @page { size: Letter; margin: 0.55in; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #17212b; font: 10.5pt/1.3 Arial, sans-serif; background: #e7ebee; }
+  .page { width: 7.4in; min-height: 9.85in; margin: 24px auto; padding: 0; background: #fff; }
+  header { border-bottom: 3px solid #14604b; padding: 0 0 8px; margin-bottom: 12px; }
+  .eyebrow { font-size: 9pt; font-weight: bold; color: #14604b; letter-spacing: 1.4px; text-transform: uppercase; }
+  h1 { font-size: 25pt; line-height: 1.1; margin: 6px 0; }
+  h2 { font-size: 15pt; line-height: 1.2; margin: 14px 0 7px; }
+  h3 { font-size: 11pt; margin: 0 0 6px; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-left: 21px; }
+  li { margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 7px; }
+  th, td { padding: 6px 7px; text-align: left; vertical-align: top; border: 1px solid #cbd2d7; }
+  th { background: #f0f3f4; }
+  .controls th:first-child { width: 25%; }
+  .settings { font-size: 8.7pt; }
+  .settings th:first-child { width: 29%; }
+  .settings th:last-child { width: 24%; }
+  .settings th, .settings td { padding: 4px 5px; }
+  .box { border: 1px solid #b6c8c0; border-left: 4px solid #14604b; padding: 8px 10px; margin: 9px 0; background: #f3f8f5; }
+  .warning { border-color: #bd8c29; background: #fffaf0; }
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel { border: 1px solid #cbd2d7; padding: 9px 11px; margin: 8px 0; }
+  .small { font-size: 9pt; color: #46505a; }
+  .address { font-weight: bold; overflow-wrap: anywhere; }
+  footer { margin-top: 12px; padding-top: 7px; border-top: 1px solid #cbd2d7; font-size: 9pt; display: flex; justify-content: space-between; color: #46505a; }
+  a { color: #145b91; }
+  @media screen { .page { padding: 0.4in; width: 8.2in; } }
+  @media print {
+    body { background: #fff; }
+    .page { margin: 0; break-after: page; page-break-after: always; }
+    .page:last-child { break-after: auto; page-break-after: auto; }
+    .box, .panel, figure, tr { break-inside: avoid; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<section class="page">
+  <header>
+    <div class="eyebrow">Plane Radar &bull; User operations</div>
+    <h1>Operate your radar</h1>
+    <p>Controls, browser settings, display behavior, and troubleshooting for the ESP32-C3 Super Mini and Waveshare ESP32-S3-Touch-LCD-1.28 editions.</p>
+  </header>
+
+  <h2>Controls at a glance</h2>
+  <table class="controls">
+    <tr><th>Control</th><th>What it does</th><th>Notes</th></tr>
+    <tr><td><strong>Short BOOT tap</strong></td><td>Moves to the next range preset: 5, 10, 15, then 25 km (or the rounded mile label), and repeats.</td><td>Works while the display is awake. The selected range resets to the closest preset after a reboot.</td></tr>
+    <tr><td><strong>Hold BOOT for 3 seconds</strong></td><td>Factory-resets Wi-Fi, location, distance units, display preferences, quiet hours, and OTA password, then reboots into setup.</td><td>Use only when you want to start over. A short tap does not erase settings.</td></tr>
+    <tr><td><strong>Tap the screen</strong></td><td>On the Waveshare touch model, a tap anywhere on the radar screen advances the range once.</td><td>Holding a finger down still counts once. Touch does not factory-reset and is ignored outside the visible radar screen, during quiet hours, or during a firmware update.</td></tr>
+  </table>
+  <div class="box">Touch and button input can respond late during a network request. On the Super Mini edition, use the BOOT button; its display has no touch control.</div>
+
+  <h2>Open the browser controls</h2>
+  <div class="columns">
+    <div class="panel">
+      <h3>Already connected to Wi-Fi</h3>
+      <p>On a phone or computer on the same home network, open <span class="address">http://plane-radar.local</span>. If that name does not resolve, use the device's IP address from your router's device list.</p>
+      <p>Choose <strong>Setup</strong> to change radar options, <strong>Configure WiFi</strong> to change networks, or <strong>Info</strong> to check the installed firmware version.</p>
+    </div>
+    <div class="panel">
+      <h3>First setup or Wi-Fi recovery</h3>
+      <p>Join the temporary <strong>PlaneRadar-Setup</strong> network, then open <span class="address">http://192.168.4.1</span>. The setup network has no password. For phone-by-phone connection steps, use the <a href="quick-start-guide.html">Quick Start Guide</a>.</p>
+      <p><strong>192.168.4.1</strong> is for the temporary setup network; it is not the normal home-network address.</p>
+    </div>
+  </div>
+  <p>After saving a setting, the browser returns to Setup. Saved preferences survive reboots. Use the portal's <strong>Back to main menu</strong> link to navigate between pages.</p>
+  <footer><span>Plane Radar &bull; Controls and access</span><span>1 / 5</span></footer>
+</section>
+
+<section class="page">
+  <header>
+    <div class="eyebrow">Setup page &bull; Preferences are saved on the device</div>
+    <h1>Settings reference</h1>
+    <p>Open <strong>Setup</strong>, change the options you need, then press <strong>Save</strong>. Coordinates and time values are validated before saving.</p>
+  </header>
+  <table class="settings">
+    <tr><th>Setting</th><th>What it controls</th><th>Default / valid values</th></tr>
+    <tr><td><strong>Latitude / Longitude</strong></td><td>Center point for the radar and location used for aircraft and weather requests. Enter decimal degrees; the radar does not use your phone's location.</td><td>Latitude -90 to 90; longitude -180 to 180. Check these after first setup or a reset.</td></tr>
+    <tr><td><strong>Display distances in miles</strong></td><td>Changes the range label from km to mi; it does not change the selected range's underlying distance.</td><td>On by default. Turn off for km.</td></tr>
+    <tr><td><strong>Show airport runways</strong></td><td>Shows the embedded major-airport runway overlay near the radar center. Open runway strips are included; helipads are not.</td><td>On by default. Turn off to hide the overlay.</td></tr>
+    <tr><td><strong>Show weather and clock</strong></td><td>Shows or hides the complete two-row footer.</td><td>On by default.</td></tr>
+    <tr><td><strong>Show current weather</strong></td><td>Shows or hides the weather row when the footer is enabled.</td><td>On by default.</td></tr>
+    <tr><td><strong>Temperature in Fahrenheit</strong></td><td>Chooses Fahrenheit instead of Celsius in the weather row.</td><td>On by default.</td></tr>
+    <tr><td><strong>Use 24-hour clock</strong></td><td>Chooses 24-hour or compact 12-hour time in the clock row.</td><td>On by default.</td></tr>
+    <tr><td><strong>Alternate route and flight number</strong></td><td>Alternates the first aircraft label between route and transmitted callsign after each successful aircraft update. Aircraft type and altitude stay the same.</td><td>Off by default. Unknown routes fall back to the callsign.</td></tr>
+    <tr><td><strong>Hide aircraft labels above count</strong></td><td>Use this to declutter the screen: aircraft text labels are hidden when the total tracked count is greater than this value. Aircraft symbols and vectors remain.</td><td>0 disables this option. Enter 1-64 to enable it.</td></tr>
+    <tr><td><strong>Radar text size</strong></td><td>Scales radar labels and footer text together.</td><td>110% by default; 80-130% in 5% steps.</td></tr>
+    <tr><td><strong>Enable quiet hours (screen off)</strong></td><td>Enables the schedule on the next local-time check.</td><td>Off by default. See page 3 for behavior.</td></tr>
+    <tr><td><strong>Screen off at / Screen on at</strong></td><td>Start and end of quiet hours, using local time at the configured radar location.</td><td>23:00 / 08:00 by default. Enter 24-hour HH:MM.</td></tr>
+    <tr><td><strong>OTA password</strong></td><td>Password protecting browser-based firmware updates. The login name is <strong>admin</strong>.</td><td>Initially <strong>plane-radar</strong>. Enter a new value to change it; leave blank to keep the current password.</td></tr>
+  </table>
+  <div class="box warning"><strong>Location matters:</strong> a valid coordinate is required to save Setup. If the radar is centered on the wrong place, correct both coordinates and save before judging aircraft or weather coverage.</div>
+  <p class="small">The current range preset is changed with BOOT or Waveshare touch, not with a Setup field. The range itself is not retained across reboot; distance units and other saved preferences are.</p>
+  <footer><span>Plane Radar &bull; Settings reference</span><span>2 / 5</span></footer>
+</section>
+
+<section class="page">
+  <header>
+    <div class="eyebrow">Schedules &bull; Network &bull; Maintenance</div>
+    <h1>Quiet hours and device care</h1>
+  </header>
+
+  <h2>Quiet hours: screen off, not device off</h2>
+  <p>Enable <strong>quiet hours</strong> and choose a start and end time. For example, 23:00 to 08:00 turns the screen off overnight, including across midnight. The start is included and the end is excluded. If both times match, quiet hours are disabled.</p>
+  <ul>
+    <li>The schedule uses local time for the configured radar location. After boot, the device needs a clock/time-zone update before it can apply the schedule.</li>
+    <li>During quiet hours, the display sleeps and aircraft fetching/rendering pauses. Wi-Fi and browser settings remain available; weather/time-zone updates continue so the clock and schedule can stay current.</li>
+    <li>A short BOOT tap or screen tap does not wake the display. Disable quiet hours in Setup to wake it, or let the scheduled end time arrive.</li>
+    <li>On Waveshare, the backlight turns off. On the Super Mini wiring, the display sleeps but an always-powered backlight may still glow.</li>
+  </ul>
+
+  <h2>Change the home Wi-Fi</h2>
+  <p>When connected, the browser portal remains available on the device's home-network address. Choose <strong>Configure WiFi</strong> to scan for a network and save its name and password. The device uses 2.4 GHz Wi-Fi; a 5 GHz-only network will not connect.</p>
+  <p>If there are no saved credentials or the saved network cannot be reached, the device opens its setup network. Join <strong>PlaneRadar-Setup</strong>, open <strong>http://192.168.4.1</strong>, and save the correct network details. After it connects, return your phone to the home Wi-Fi.</p>
+
+  <h2>Firmware updates from a browser</h2>
+  <ol>
+    <li>Open the portal on the same trusted network and choose <strong>Firmware update</strong>.</li>
+    <li>Sign in as <strong>admin</strong> with the saved OTA password. Change the initial password in Setup before sharing access to the device.</li>
+    <li>Choose an OTA application image ending in <strong>-ota.bin</strong> or PlatformIO's <strong>firmware.bin</strong>, then select <strong>Install and restart</strong>.</li>
+    <li>Keep the device powered until it restarts. Reconnect to its portal afterward; use Info to check the installed version.</li>
+  </ol>
+  <div class="box warning">Do not upload a merged/full-flash image through the browser OTA page. Leave the password field blank in Setup to keep the current password; the saved password is not shown on the page.</div>
+
+  <h2>Factory reset</h2>
+  <p>With the device powered on, hold BOOT for 3 seconds. This erases Wi-Fi credentials, location, units, display settings, quiet-hours settings, and the OTA password, then restarts in setup. It does not merely wake the screen. After reset, reconnect to PlaneRadar-Setup and configure the device again.</p>
+  <footer><span>Plane Radar &bull; Quiet hours and maintenance</span><span>3 / 5</span></footer>
+</section>
+
+<section class="page">
+  <header>
+    <div class="eyebrow">Reading the display &bull; Live data</div>
+    <h1>Understand the radar</h1>
+  </header>
+
+  <h2>Range and direction</h2>
+  <p>The compass letters mark north, south, east, and west. The numeric range label is on ring 3, which is three-quarters of the distance from the center to the screen edge. The outer edge therefore represents about 1.33 times the printed ring-3 value.</p>
+  <table>
+    <tr><th>Ring-3 label</th><th>Approx. outer edge</th><th>Typical use</th></tr>
+    <tr><td>5 km / 3 mi</td><td>6.7 km</td><td>Very local view (default)</td></tr>
+    <tr><td>10 km / 6 mi</td><td>13.3 km</td><td>Neighborhood</td></tr>
+    <tr><td>15 km / 9 mi</td><td>20 km</td><td>Wider local area</td></tr>
+    <tr><td>25 km / 16 mi</td><td>33.3 km</td><td>Metro or regional view</td></tr>
+  </table>
+  <p>Tap BOOT or, on the Waveshare, tap the radar to cycle through the presets. The range also determines how far out the device asks the aircraft feed for positions.</p>
+
+  <h2>Aircraft symbols and labels</h2>
+  <ul>
+    <li>Inside the outer ring, a red triangle indicates heading and a magenta line shows the speed vector. Labels can include route or callsign, aircraft type, and altitude.</li>
+    <li>Aircraft beyond the outer ring but within the feed area appear as small red dots on the screen rim. The dot shows bearing only; it is not a distance estimate.</li>
+    <li>Ground aircraft are hidden by default. Aircraft positions may remain visible at their last reported position for up to 60 seconds during a brief feed gap.</li>
+    <li>Route and detailed aircraft-type information are added from a separate lookup service. A route may be missing or imperfect; the transmitted callsign is used as a fallback.</li>
+    <li>If label decluttering is enabled, text disappears above the chosen tracked-aircraft count while symbols and vectors remain visible.</li>
+  </ul>
+
+  <h2>Runways, weather, and time</h2>
+  <p>The optional runway overlay uses an embedded list of major airports and open runway strips; it is not a complete map. Weather is refreshed about every 15 minutes. Weather and the location's time-zone offset come from Open-Meteo; network time is used for the clock. Aircraft data comes from adsb.fi and is refreshed about every three seconds after a completed attempt.</p>
+  <div class="box">A radar without aircraft can still be working normally: there may be no usable airborne positions near the selected location. Check coordinates, try a wider range, and allow for ground aircraft being hidden by default.</div>
+  <p class="small">The device sends its configured coordinates to adsb.fi and Open-Meteo. Active callsigns and Mode-S identifiers may be sent to ADSBDB for route and aircraft-type enrichment.</p>
+  <footer><span>Plane Radar &bull; Radar and data</span><span>4 / 5</span></footer>
+</section>
+
+<section class="page">
+  <header>
+    <div class="eyebrow">Quick checks &bull; Before resetting</div>
+    <h1>Troubleshooting</h1>
+  </header>
+  <table>
+    <tr><th>What you see</th><th>What to check</th></tr>
+    <tr><td>Yellow Wi-Fi setup screen</td><td>Join PlaneRadar-Setup and open http://192.168.4.1. Enter a 2.4 GHz home network and its Wi-Fi password. After saving, wait for the radar to reconnect.</td></tr>
+    <tr><td>Screen is blank or appears asleep</td><td>Check whether quiet hours are enabled and whether the local schedule is active. The clock/time-zone must first synchronize after boot. Also check USB power before resetting.</td></tr>
+    <tr><td>Radar appears, but no aircraft</td><td>Verify latitude and longitude in Setup, advance to a wider range, and check that the device has internet access. A quiet area or lack of usable airborne positions can produce an empty radar.</td></tr>
+    <tr><td>Aircraft symbols show but labels do not</td><td>Check <strong>Hide aircraft labels above count</strong>. Set it to 0 to disable decluttering.</td></tr>
+    <tr><td>No runway lines</td><td>Confirm <strong>Show airport runways</strong> is enabled. Only listed major airports with open runways are drawn; helipads are excluded.</td></tr>
+    <tr><td>Weather or clock is missing</td><td>Check Wi-Fi/internet access and that the footer and weather row are enabled. The weather service updates periodically, not continuously.</td></tr>
+    <tr><td>plane-radar.local does not open</td><td>Use a phone or computer on the same home network. Find the device IP in the router and open http:// followed by that address. The 192.168.4.1 address works only on PlaneRadar-Setup.</td></tr>
+    <tr><td>Portal stops responding after Wi-Fi save</td><td>The device may have left its temporary setup network and joined home Wi-Fi. Rejoin the home network, then open plane-radar.local or the device's IP.</td></tr>
+  </table>
+  <div class="box warning"><strong>Use factory reset only as a last resort.</strong> Holding BOOT for 3 seconds erases the saved network, location, display preferences, quiet-hours schedule, and OTA password. Most display or browser issues can be resolved without resetting.</div>
+  <p>For detailed phone instructions and setup screenshots, see the <a href="quick-start-guide.html">Quick Start Guide</a>. The device firmware version is shown under <strong>Info</strong> in the browser portal.</p>
+  <footer><span>Plane Radar &bull; Troubleshooting</span><span>5 / 5</span></footer>
+</section>
+</body>
+</html>

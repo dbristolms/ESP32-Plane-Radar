@@ -9,8 +9,8 @@ namespace ui::radar {
  * Range presets (label on ring 3 = ¾ of outer radius).
  *
  * Recommended for ADS-B on a 1.28″ display:
- *   5 km  — pattern / very local (airfield vicinity)
- *  10 km  — default; neighborhood spotting
+ *   5 km  — default; pattern / very local (airfield vicinity)
+ *  10 km  — neighborhood spotting
  *  15 km  — wider local area
  *  25 km  — metro / regional picture
  *
@@ -34,9 +34,13 @@ constexpr RangePreset kRangePresets[] = {
 constexpr size_t kRangePresetCount =
     sizeof(kRangePresets) / sizeof(kRangePresets[0]);
 
-/** Load saved range and distance units from flash. Call once after boot. */
+constexpr size_t nextRangeIndex(size_t index) {
+  return (index + 1) % kRangePresetCount;
+}
+
+/** Reset range and load saved distance units and runway preference. */
 void rangeInit();
-/** Cycle preset and save to flash. */
+/** Cycle range preset until the next boot. */
 void rangeNext();
 const RangePreset& rangeCurrent();
 uint8_t rangeIndex();

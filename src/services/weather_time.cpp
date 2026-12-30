@@ -183,6 +183,18 @@ bool refreshIfDue(double latitude, double longitude, bool force) {
 
 bool valid() { return s_valid; }
 
+bool localMinuteOfDay(int& minute) {
+  const time_t utc_now = time(nullptr);
+  if (!s_valid || utc_now < kMinimumValidEpoch) {
+    return false;
+  }
+  const time_t local_now = utc_now + s_utc_offset_seconds;
+  tm local = {};
+  gmtime_r(&local_now, &local);
+  minute = local.tm_hour * 60 + local.tm_min;
+  return true;
+}
+
 void formatWeatherLine(char* out, size_t out_len) {
   if (out_len == 0) {
     return;
@@ -198,7 +210,7 @@ void formatWeatherLine(char* out, size_t out_len) {
   if (settings::temperatureFahrenheit()) {
     temperature = temperature * 9.0f / 5.0f + 32.0f;
   }
-  snprintf(out, out_len, "%s %.0f%c RH%d%%", conditionLabel(s_weather_code),
+  snprintf(out, out_len, "%s %ld%c RH%d%%", conditionLabel(s_weather_code),
            lroundf(temperature), unit, s_humidity_percent);
 }
 

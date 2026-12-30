@@ -14,6 +14,7 @@
 #endif
 
 #include "config.h"
+#include "firmware_version.h"
 #include "services/display_settings.h"
 #include "services/ota_update.h"
 #include "services/radar_location.h"
@@ -63,6 +64,7 @@ constexpr char kPrefsForcePortalKey[] = "portal";
 bool s_force_config_portal = false;
 WiFiManager s_wm;
 bool s_wm_configured = false;
+char s_portal_head[640];
 
 void ensureWifiManager();
 void startLanWebPortal();
@@ -72,9 +74,9 @@ void attachSettingsRoutes();
 
 constexpr int kCoordParamLen = 20;
 constexpr char kLatitudeInputAttrs[] =
-    "type=\"number\" step=\"0.000001\" min=\"-90\" max=\"90\"";
+    "type=\"number\" step=\"0.000001\" min=\"-90\" max=\"90\" required";
 constexpr char kLongitudeInputAttrs[] =
-    "type=\"number\" step=\"0.000001\" min=\"-180\" max=\"180\"";
+    "type=\"number\" step=\"0.000001\" min=\"-180\" max=\"180\" required";
 constexpr int kOtaPasswordParamLen =
     static_cast<int>(services::settings::kOtaPasswordMaxLen);
 constexpr int kTextScaleParamLen = 4;
@@ -111,7 +113,35 @@ WiFiManagerParameter s_param_clock24("clock_24", "Use 24-hour clock", "T", 2,
                                      s_clock24_checkbox_attrs,
                                      WFM_LABEL_AFTER);
 
-WiFiManagerParameter s_param_after_clock_break("<br/>");
+WiFiManagerParameter s_param_after_checkboxes_break("<br/>");
+
+char s_quiet_checkbox_attrs[32] = "type=\"checkbox\"";
+WiFiManagerParameter s_param_quiet(
+    "quiet_hours", "Enable quiet hours (screen off)", "T", 2,
+    s_quiet_checkbox_attrs, WFM_LABEL_AFTER);
+constexpr int kQuietTimeParamLen = 5;
+constexpr char kQuietTimeAttrs[] =
+    "pattern=\"([01][0-9]|2[0-3]):[0-5][0-9]\" placeholder=\"HH:MM\" required";
+WiFiManagerParameter s_param_quiet_start(
+    "quiet_start", "Screen off at (24-hour HH:MM)", "23:00",
+    kQuietTimeParamLen, kQuietTimeAttrs);
+WiFiManagerParameter s_param_quiet_end(
+    "quiet_end", "Screen on at (24-hour HH:MM)", "08:00",
+    kQuietTimeParamLen, kQuietTimeAttrs);
+WiFiManagerParameter s_param_quiet_help(
+    "<p>Uses local time at the radar coordinates, once synchronized. "
+    "Matching times mean no quiet hours. Wi-Fi setup stays available.</p>");
+
+char s_alternate_labels_checkbox_attrs[32] = "type=\"checkbox\"";
+WiFiManagerParameter s_param_alternate_labels(
+    "alternate_labels", "Alternate route and flight number", "T", 2,
+    s_alternate_labels_checkbox_attrs, WFM_LABEL_AFTER);
+
+constexpr int kDeclutterParamLen = 10;
+char s_declutter_attrs[64] = "type=\"number\" min=\"0\" step=\"1\"";
+WiFiManagerParameter s_param_declutter(
+    "declutter_count", "Hide aircraft labels above count (0 = off)", "0",
+    kDeclutterParamLen, s_declutter_attrs);
 
 constexpr char kTextScaleAttrs[] =
     "type=\"range\" min=\"80\" max=\"130\" step=\"5\" "
@@ -170,6 +200,29 @@ void refreshPortalParamDefaults() {
                        sizeof(s_clock24_checkbox_attrs),
                        services::settings::use24HourClock());
   s_param_clock24.setValue("T", 2);
+  refreshCheckboxAttrs(s_alternate_labels_checkbox_attrs,
+                       sizeof(s_alternate_labels_checkbox_attrs),
+                       services::settings::alternateFlightLabels());
+  s_param_alternate_labels.setValue("T", 2);
+  snprintf(s_declutter_attrs, sizeof(s_declutter_attrs),
+           "type=\"number\" min=\"0\" max=\"%u\" step=\"1\"",
+           static_cast<unsigned>(services::adsb::kMaxAircraft));
+  char declutter_buf[kDeclutterParamLen + 1];
+  snprintf(declutter_buf, sizeof(declutter_buf), "%u",
+           static_cast<unsigned>(services::settings::declutterThreshold()));
+  s_param_declutter.setValue(declutter_buf, kDeclutterParamLen);
+  refreshCheckboxAttrs(s_quiet_checkbox_attrs, sizeof(s_quiet_checkbox_attrs),
+                       services::settings::quietHoursEnabled());
+  s_param_quiet.setValue("T", 2);
+  char quiet_time[kQuietTimeParamLen + 1];
+  const int quiet_start = services::settings::quietHoursStartMinute();
+  snprintf(quiet_time, sizeof(quiet_time), "%02d:%02d",
+           quiet_start / 60, quiet_start % 60);
+  s_param_quiet_start.setValue(quiet_time, kQuietTimeParamLen);
+  const int quiet_end = services::settings::quietHoursEndMinute();
+  snprintf(quiet_time, sizeof(quiet_time), "%02d:%02d",
+           quiet_end / 60, quiet_end % 60);
+  s_param_quiet_end.setValue(quiet_time, kQuietTimeParamLen);
   char text_scale_buf[kTextScaleParamLen + 1];
   snprintf(text_scale_buf, sizeof(text_scale_buf), "%d",
            services::settings::textScalePercent());
@@ -178,20 +231,33 @@ void refreshPortalParamDefaults() {
 }
 
 void onPortalParamsSaved() {
+  if (!services::location::validFromStrings(s_param_lat.getValue(),
+                                             s_param_lon.getValue())) {
+    Serial.println("Invalid lat/lon in portal; settings not saved");
+    return;
+  }
+  if (!services::settings::saveFromPortal(
+      s_param_footer.getValue(), s_param_weather.getValue(),
+      s_param_fahrenheit.getValue(), s_param_clock24.getValue(),
+      s_param_alternate_labels.getValue(),
+      s_param_declutter.getValue(),
+      s_param_text_scale.getValue(),
+      s_param_ota_password.getValue(),
+      s_param_quiet.getValue(), s_param_quiet_start.getValue(),
+      s_param_quiet_end.getValue())) {
+    return;
+  }
   if (!services::location::saveFromStrings(s_param_lat.getValue(),
                                            s_param_lon.getValue())) {
     Serial.println("Invalid lat/lon in portal — keeping previous location");
   }
   ui::radar::saveMilesFromPortal(s_param_miles.getValue());
   ui::radar::saveRunwaysFromPortal(s_param_runways.getValue());
-  services::settings::saveFromPortal(
-      s_param_footer.getValue(), s_param_weather.getValue(),
-      s_param_fahrenheit.getValue(), s_param_clock24.getValue(),
-      s_param_text_scale.getValue(),
-      s_param_ota_password.getValue());
 }
 
-void savePortalParamsFromRequest(WebServer& web) {
+enum class PortalSaveResult { kSuccess, kInvalidLocation, kSettingsError };
+
+PortalSaveResult savePortalParamsFromRequest(WebServer& web) {
   const String latitude = web.arg("radar_lat");
   const String longitude = web.arg("radar_lon");
   const String miles = web.arg("use_miles");
@@ -200,19 +266,36 @@ void savePortalParamsFromRequest(WebServer& web) {
   const String weather = web.arg("show_weather");
   const String fahrenheit = web.arg("temp_f");
   const String clock24 = web.arg("clock_24");
+  const String alternate_labels = web.arg("alternate_labels");
+  const String declutter_count = web.arg("declutter_count");
   const String text_scale = web.arg("text_scale");
   const String ota_password = web.arg("ota_password");
+  const String quiet_hours = web.arg("quiet_hours");
+  const String quiet_start = web.arg("quiet_start");
+  const String quiet_end = web.arg("quiet_end");
+
+  if (!services::location::validFromStrings(latitude.c_str(), longitude.c_str())) {
+    Serial.println("Invalid lat/lon in portal; settings not saved");
+    return PortalSaveResult::kInvalidLocation;
+  }
+
+  if (!services::settings::saveFromPortal(
+          footer.c_str(), weather.c_str(), fahrenheit.c_str(), clock24.c_str(),
+          alternate_labels.c_str(), declutter_count.c_str(),
+          text_scale.c_str(), ota_password.c_str(),
+          quiet_hours.c_str(), quiet_start.c_str(), quiet_end.c_str())) {
+    return PortalSaveResult::kSettingsError;
+  }
 
   if (!services::location::saveFromStrings(latitude.c_str(),
                                            longitude.c_str())) {
-    Serial.println("Invalid lat/lon in portal — keeping previous location");
+    Serial.println("Invalid lat/lon in portal; location not saved");
+    return PortalSaveResult::kInvalidLocation;
   }
   ui::radar::saveMilesFromPortal(miles.c_str());
   ui::radar::saveRunwaysFromPortal(runways.c_str());
-  services::settings::saveFromPortal(
-      footer.c_str(), weather.c_str(), fahrenheit.c_str(), clock24.c_str(),
-      text_scale.c_str(), ota_password.c_str());
   refreshPortalParamDefaults();
+  return PortalSaveResult::kSuccess;
 }
 
 void handleSettingsSaved() {
@@ -221,7 +304,28 @@ void handleSettingsSaved() {
   }
 
   WebServer& web = *s_wm.server;
-  savePortalParamsFromRequest(web);
+  if (web.method() != HTTP_POST) {
+    web.send(405, "text/plain", "Use POST to save settings");
+    return;
+  }
+  const PortalSaveResult result = savePortalParamsFromRequest(web);
+  if (result == PortalSaveResult::kInvalidLocation) {
+    web.send(400, "text/html",
+             "<h1>Settings could not be saved</h1>"
+             "<p>Enter a valid latitude from -90 to 90 and longitude from "
+             "-180 to 180.</p>"
+             "<p><a href='/param'>Return to Setup</a></p>");
+    return;
+  }
+  if (result == PortalSaveResult::kSettingsError) {
+    web.send(400, "text/html",
+             "<h1>Settings could not be saved</h1>"
+             "<p>Use valid 24-hour HH:MM times and an aircraft count within "
+             "the range shown on the Setup page. If both are valid, check "
+             "the serial log for storage errors.</p>"
+             "<p><a href='/param'>Return to Setup</a></p>");
+    return;
+  }
   web.send(
       200, "text/html",
       "<!doctype html><html lang='en'><head>"
@@ -235,7 +339,8 @@ void handleSettingsSaved() {
       "border-radius:.3rem}a{color:#1fa3ec}</style></head><body>"
       "<div class='msg'><strong>Saved</strong><br>"
       "<small>Returning to Setup in 3 seconds...</small><br><br>"
-      "<a href='/param'>Return now</a></div></body></html>");
+      "<a href='/param'>Return now</a><br><br>"
+      "<a href='/'>Back to main menu</a></div></body></html>");
 }
 
 void attachSettingsRoutes() {
@@ -244,7 +349,7 @@ void attachSettingsRoutes() {
   }
   // Register before WiFiManager's built-in /paramsave handler so the custom
   // confirmation can redirect back to Setup.
-  s_wm.server->on("/paramsave", HTTP_POST, handleSettingsSaved);
+  s_wm.server->on("/paramsave", HTTP_ANY, handleSettingsSaved);
 }
 
 void attachPortalParams(WiFiManager& wm) {
@@ -257,7 +362,13 @@ void attachPortalParams(WiFiManager& wm) {
   wm.addParameter(&s_param_weather);
   wm.addParameter(&s_param_fahrenheit);
   wm.addParameter(&s_param_clock24);
-  wm.addParameter(&s_param_after_clock_break);
+  wm.addParameter(&s_param_alternate_labels);
+  wm.addParameter(&s_param_after_checkboxes_break);
+  wm.addParameter(&s_param_quiet);
+  wm.addParameter(&s_param_quiet_start);
+  wm.addParameter(&s_param_quiet_end);
+  wm.addParameter(&s_param_quiet_help);
+  wm.addParameter(&s_param_declutter);
   wm.addParameter(&s_param_text_scale);
   wm.addParameter(&s_param_text_scale_output);
   wm.addParameter(&s_param_ota_password);
@@ -372,6 +483,18 @@ void ensureWifiManager() {
                            IPAddress(255, 255, 255, 0));
   s_wm.setHostname(config::kPortalHostname);
   s_wm.setTitle("Plane Radar");
+  // Extend all WiFiManager pages without modifying the library's templates.
+  snprintf(
+      s_portal_head, sizeof(s_portal_head),
+      "<script>document.addEventListener('DOMContentLoaded',function(){"
+      "var content=document.querySelector('body > div')||document.body;"
+      "content.insertAdjacentHTML('afterbegin',"
+      "\"<p><a href='/'>Back to main menu</a></p>\");"
+      "if(location.pathname==='/info'){document.querySelector('dl')"
+      ".insertAdjacentHTML('afterbegin',"
+      "'<dt>Firmware version</dt><dd>%s</dd>');}});</script>",
+      config::kFirmwareVersion);
+  s_wm.setCustomHeadElement(s_portal_head);
   s_wm.setAPCallback(onConfigPortalApStarted);
   attachPortalParams(s_wm);
   services::ota::configure(s_wm, attachSettingsRoutes);

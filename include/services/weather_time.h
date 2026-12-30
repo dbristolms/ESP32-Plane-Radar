@@ -17,6 +17,8 @@ void setPollFn(PollFn fn);
 bool refreshIfDue(double latitude, double longitude, bool force = false);
 
 bool valid();
+/** Local minute of day, available only after clock and location offset are known. */
+bool localMinuteOfDay(int& minute);
 void formatWeatherLine(char* out, size_t out_len);
 void formatDateTimeLine(char* out, size_t out_len);
 

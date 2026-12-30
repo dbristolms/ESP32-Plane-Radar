@@ -5,3 +5,6 @@
 extern LGFX tft;
 
 void displayInit();
+void displaySetSleeping(bool sleeping);
+bool displayIsSleeping();
+bool displayConsumeTouchTap();

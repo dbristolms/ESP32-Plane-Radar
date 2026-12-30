@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plane Radar - Quick Start &amp; Home Wi-Fi Guide</title>
+<style>
+  @page { size: Letter; margin: 0.55in; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #17212b; font: 11pt/1.28 Arial, sans-serif; background: #e7ebee; }
+  .page { width: 7.4in; min-height: 9.85in; margin: 24px auto; padding: 0; background: white; position: relative; }
+  header { border-bottom: 3px solid #14604b; padding: 0 0 8px; margin-bottom: 12px; }
+  .eyebrow { font-size: 9pt; font-weight: bold; color: #14604b; letter-spacing: 1.5px; text-transform: uppercase; }
+  h1 { font-size: 25pt; line-height: 1.1; margin: 6px 0; }
+  h2 { font-size: 15pt; line-height: 1.2; margin: 14px 0 7px; }
+  h3 { font-size: 12pt; margin: 0 0 8px; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  strong { color: #111; }
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .intro { display: grid; grid-template-columns: 1fr 2.15in; gap: 24px; align-items: start; }
+  figure { margin: 0; }
+  .device { width: 100%; height: 2.25in; object-fit: contain; }
+  figcaption, .small { font-size: 9pt; line-height: 1.35; color: #46505a; }
+  figcaption { margin-top: 6px; }
+  .box { border: 1px solid #b6c8c0; border-left: 4px solid #14604b; padding: 9px 11px; margin: 10px 0; background: #f3f8f5; }
+  .warning { border-color: #bd8c29; background: #fffaf0; }
+  .address { font-size: 16pt; font-weight: bold; color: #111; overflow-wrap: anywhere; }
+  .phone { border: 1px solid #cbd2d7; padding: 13px; }
+  .phone h3 { border-bottom: 1px solid #cbd2d7; padding-bottom: 8px; }
+  .wifi-image { width: 100%; border: 1px solid #d5dadf; padding: 7px; }
+  .settings-layout { display: grid; grid-template-columns: 2.85in 1fr; gap: 22px; }
+  .settings-image { width: 100%; border: 1px solid #d5dadf; padding: 6px; }
+  .settings-layout h2 { font-size: 13pt; margin-top: 0; }
+  .settings-layout p { margin-bottom: 9px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 8px; }
+  th, td { padding: 7px; text-align: left; vertical-align: top; border: 1px solid #cbd2d7; }
+  th { background: #f0f3f4; width: 29%; }
+  footer { margin-top: 12px; padding-top: 7px; border-top: 1px solid #cbd2d7; font-size: 9pt; display: flex; justify-content: space-between; color: #46505a; }
+  a { color: inherit; }
+  @media screen { .page { padding: 0.4in; width: 8.2in; } }
+  @media print {
+    body { background: white; }
+    .page { margin: 0; break-after: page; page-break-after: always; }
+    .page:last-child { break-after: auto; page-break-after: auto; }
+    .box, .phone, figure, tr { break-inside: avoid; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<section class="page">
+  <header>
+    <div class="eyebrow">Plane Radar &bull; Keep this guide</div>
+    <h1>Connect to your home Wi-Fi</h1>
+    <p>No app or account needed. Use your Android phone or iPhone.</p>
+  </header>
+  <div class="intro">
+    <div>
+      <h2 style="margin-top:0">Before you begin</h2>
+      <ul>
+        <li>Have your <strong>home Wi-Fi name and password</strong> ready. Use the Wi-Fi password, not your router's administration password.</li>
+        <li>Use a <strong>2.4 GHz Wi-Fi network</strong>. A 5 GHz-only network will not work. A shared 2.4/5 GHz name is usually fine.</li>
+        <li>Plug the device into a suitable <strong>USB power supply</strong>, near your router for initial setup. Keep it powered throughout setup.</li>
+      </ul>
+    </div>
+    <figure>
+      <img class="device" src="images/planeradar-operating.jpg" alt="Operating Plane Radar with a round green radar display and aircraft labels">
+      <figcaption>Your Plane Radar when running. The enclosure or board may look different.</figcaption>
+    </figure>
+  </div>
+  <h2>1 &nbsp; Join the device's temporary Wi-Fi</h2>
+  <p>On first setup, the device shows a yellow <strong>Wi-Fi setup</strong> screen and creates a temporary network named <strong>PlaneRadar-Setup</strong>. Allow about a minute for it to appear.</p>
+  <div class="columns" style="margin-top:12px">
+    <div class="phone">
+      <h3>Android phone</h3>
+      <ol>
+        <li>Open <strong>Settings</strong> &rarr; <strong>Network &amp; internet</strong> &rarr; <strong>Internet / Wi-Fi</strong>.<br><span class="small">Samsung: Settings &rarr; Connections &rarr; Wi-Fi. Names vary by phone.</span></li>
+        <li>Turn Wi-Fi on and tap <strong>PlaneRadar-Setup</strong>. No password is required for this setup network.</li>
+        <li>If warned <strong>No internet</strong>, choose <strong>Stay connected</strong>, <strong>Connect anyway</strong>, or the equivalent.</li>
+        <li>If a sign-in page opens, use it. Otherwise open <strong>Chrome</strong> and follow step 2 on the next page.</li>
+      </ol>
+    </div>
+    <div class="phone">
+      <h3>iPhone / iPad</h3>
+      <ol>
+        <li>Open <strong>Settings</strong> &rarr; <strong>Wi-Fi</strong> and turn Wi-Fi on.</li>
+        <li>Tap <strong>PlaneRadar-Setup</strong> and wait for the checkmark. No password is required for this setup network.</li>
+        <li>A setup page may open automatically. If offered <strong>Use Without Internet</strong>, choose it. Stay on this network even if it says <strong>No Internet Connection</strong>.</li>
+        <li>If no page opens, open <strong>Safari</strong> and follow step 2 on the next page.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="box"><strong>&ldquo;No internet&rdquo; is normal here.</strong> Your phone is talking directly to the radar, not to the internet. Do not switch back to home Wi-Fi yet. This step connects your <em>phone to the radar</em>; the next step connects the <em>radar to your router</em>.</div>
+  <footer><span>Plane Radar &bull; Quick start</span><span>1 / 3 &nbsp; Get connected</span></footer>
+</section>
+
+<section class="page">
+  <header>
+    <div class="eyebrow">Android and iPhone &bull; Same steps from here</div>
+    <h1>Give the radar your Wi-Fi details</h1>
+  </header>
+  <h2>2 &nbsp; Open the setup page</h2>
+  <p>While your phone is connected to <strong>PlaneRadar-Setup</strong>, type this into the browser's <strong>address bar</strong> (not a search box):</p>
+  <div class="box address">http://192.168.4.1</div>
+  <p>Use <strong>http://</strong>, not https://. Tap <strong>Configure WiFi</strong> to join your home network. The separate <strong>Setup</strong> button is for display and location options.</p>
+  <h2>3 &nbsp; Choose your home network and save</h2>
+  <div class="columns">
+    <div>
+      <ol>
+        <li>Tap your <strong>home Wi-Fi name</strong> in the network list. It fills in the <strong>SSID</strong> box. SSID simply means &ldquo;Wi-Fi name.&rdquo;</li>
+        <li>Enter your <strong>home Wi-Fi password</strong>. Uppercase and lowercase letters matter. <strong>Show Password</strong> helps check typing.</li>
+        <li>Tap <strong>Save</strong> once. Leave the radar powered and allow <strong>1&ndash;2 minutes</strong> for it to connect.</li>
+      </ol>
+    </div>
+    <figure>
+      <img class="wifi-image" src="images/wifi-configuration-screen.png" alt="Device Wi-Fi configuration form showing SSID, Password, Show Password, and Save">
+      <figcaption>Actual device Wi-Fi form, cropped. The network-name example was substituted for privacy. Your available networks appear above this form.</figcaption>
+    </figure>
+  </div>
+  <h2>4 &nbsp; Return your phone to home Wi-Fi</h2>
+  <p>The temporary network may disappear and the page may stop responding. <strong>This is normal after connecting.</strong> In your phone's Wi-Fi settings, rejoin your home network if it has not done so automatically.</p>
+  <p><strong>Success:</strong> the yellow screen changes to the radar. Aircraft may take longer to appear. The device remembers Wi-Fi and reconnects next time you power it on.</p>
+  <h2>If it does not connect</h2>
+  <table>
+    <tr><th>Page will not open</th><td>Stay on <strong>PlaneRadar-Setup</strong> and re-enter <strong>http://192.168.4.1</strong>. If the phone keeps switching networks, temporarily turn off mobile/cellular data or a VPN. Turn them back on afterward.</td></tr>
+    <tr><th>Home Wi-Fi is missing</th><td>Tap <strong>Refresh</strong>, move closer to the router, and check that 2.4 GHz is enabled. For a hidden network, enter its exact name in SSID.</td></tr>
+    <tr><th>Still on the yellow screen after saving</th><td>Rejoin <strong>PlaneRadar-Setup</strong>, reopen the page, and check the password. Hotel sign-in pages and enterprise Wi-Fi are not supported. WPA2-Personal is a good compatibility choice.</td></tr>
+  </table>
+  <footer><span>Keep the radar powered while connecting</span><span>2 / 3 &nbsp; Join home Wi-Fi</span></footer>
+</section>
+
+<section class="page">
+  <header>
+    <div class="eyebrow">After the radar is on your home Wi-Fi</div>
+    <h1>Set your location and preferences</h1>
+    <p>On either phone, join the same home network as the radar. Then open:</p>
+    <p class="address">http://plane-radar.local</p>
+    <p>Tap <strong>Setup</strong>. Make your changes, then tap <strong>Save</strong> at the bottom.</p>
+  </header>
+  <div class="settings-layout">
+    <figure>
+      <img class="settings-image" src="images/setup-screen.png" alt="Actual Setup form showing location, display units, weather and clock, quiet hours from 23:00 to 08:00, text size, OTA password, and Save">
+      <figcaption>Actual device Setup screen. Example coordinates were substituted for privacy; they are <strong>not your location</strong>. Network details were cropped out.</figcaption>
+    </figure>
+    <div>
+      <h2>Set your radar location first</h2>
+      <p>Enter <strong>Latitude</strong> and <strong>Longitude</strong> for the radar's location. Get decimal coordinates from a trusted map's dropped pin or the person who supplied the device.</p>
+      <p>Keep minus signs: south and west are negative. Do not copy the example numbers. The radar does not use your phone's location automatically.</p>
+      <h2>Choose what you see</h2>
+      <p>Choose your distance units, weather, Fahrenheit, and clock format. Adjust <strong>Radar text size</strong> for readability. Other display options can stay as they are.</p>
+      <p>To reduce clutter, set <strong>Hide aircraft labels above count</strong> to a number from 1 to 64. When more aircraft are tracked, their text is hidden but symbols and vectors remain. Use 0 or leave it blank to keep labels visible.</p>
+      <h2>Optional: screen off overnight</h2>
+      <p>Tick <strong>Enable quiet hours (screen off)</strong>. Enter <strong>23:00</strong> to turn off at 11 PM and <strong>08:00</strong> to turn on at 8 AM, then save. Use 24-hour times.</p>
+      <p>Uses local time once synchronized. Matching times mean no quiet hours. Power and settings access stay on. Untick and save to wake the screen.</p>
+      <h2>Leave the OTA field alone</h2>
+      <p><strong>OTA password</strong> protects firmware updates; it is <strong>not your Wi-Fi password</strong>. Leave it blank to keep it unchanged. No firmware update is needed for normal setup.</p>
+    </div>
+  </div>
+  <div class="box"><strong>Cannot open plane-radar.local?</strong> Use the same home network, not an isolated guest network. Try disabling a VPN temporarily. Ask the router owner to find <strong>plane-radar</strong> in the device list, then open <strong>http://</strong> followed by its IP address. <strong>192.168.4.1 only works on the temporary setup network.</strong></div>
+  <div class="box warning"><strong>New router or starting over? Last resort:</strong> With power on, hold <strong>BOOT for 3 seconds</strong>. This erases Wi-Fi, location, display preferences, quiet hours, and the OTA password. It restarts into setup; begin on page 1. A short BOOT tap, or a screen tap on touch models, changes radar range.</div>
+  <p class="small">If the radar is blank, check USB power and quiet hours before resetting. On Super Mini devices, an always-powered backlight may still glow during quiet hours. Aircraft availability depends on the nearby aircraft and internet feed.</p>
+  <footer><span>Print: Letter &bull; Portrait &bull; 100% scale &bull; Headers/footers off</span><span>3 / 3 &nbsp; Make it yours</span></footer>
+</section>
+</body>
+</html>

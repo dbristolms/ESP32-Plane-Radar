@@ -7,9 +7,11 @@
 
 #include <cctype>
 #include <cfloat>
+#include <cmath>
 #include <cstring>
 
 #include "config.h"
+#include "services/aircraft_tracks.h"
 
 namespace services::adsb {
 
@@ -21,13 +23,13 @@ constexpr int kConnectAttemptMs = 200;
 constexpr unsigned long kAdsbRequestTimeoutMs = 10000;
 constexpr size_t kEnrichmentCacheSize = 48;
 
-Aircraft s_aircraft[kMaxAircraft];
-size_t s_aircraft_count = 0;
+AircraftTracks s_tracks(config::kAdsbAircraftRetentionMs);
 PollFn s_poll_fn = nullptr;
 unsigned long s_last_enrichment_lookup_ms = 0;
 unsigned long s_last_enrichment_failure_ms = 0;
 double s_last_center_lat = 0.0;
 double s_last_center_lon = 0.0;
+float s_last_fetch_radius_km = 0.0f;
 
 struct EnrichmentCacheEntry {
   char hex[7] = {};
@@ -47,6 +49,8 @@ void pollNetwork() {
 }
 
 int performGetWithPoll(HTTPClient& http, unsigned long timeout_ms) {
+  // The polled raw-stream reader needs an unchunked response body.
+  http.useHTTP10(true);
   http.setConnectTimeout(kConnectAttemptMs);
   const unsigned long started_ms = millis();
   while (millis() - started_ms < timeout_ms) {
@@ -524,13 +528,20 @@ void applyCachedEnrichment(Aircraft* plane) {
 
 void setPollFn(PollFn fn) { s_poll_fn = fn; }
 
-size_t aircraftCount() { return s_aircraft_count; }
+size_t aircraftCount() { return s_tracks.count(); }
 
-const Aircraft* aircraftList() { return s_aircraft; }
+const Aircraft* aircraftList() { return s_tracks.data(); }
+
+bool expireStale() { return s_tracks.expire(millis()); }
 
 bool fetchUpdate(double center_lat, double center_lon, float fetch_radius_km) {
+  if (center_lat != s_last_center_lat || center_lon != s_last_center_lon ||
+      fetch_radius_km != s_last_fetch_radius_km) {
+    s_tracks.clear();
+  }
   s_last_center_lat = center_lat;
   s_last_center_lon = center_lon;
+  s_last_fetch_radius_km = fetch_radius_km;
   const float dist_nm = kmToNauticalMiles(fetch_radius_km);
 
   String url = kApiBase;
@@ -574,40 +585,54 @@ bool fetchUpdate(double center_lat, double center_lon, float fetch_radius_km) {
 
   JsonArray ac = doc["ac"].as<JsonArray>();
   if (ac.isNull()) {
-    s_aircraft_count = 0;
-    return true;
+    Serial.println("adsb: missing aircraft array");
+    return false;
   }
 
+  const uint32_t now = millis();
+  s_tracks.beginUpdate(now);
   size_t n = 0;
   for (JsonObject plane : ac) {
-    if (n >= kMaxAircraft) {
-      break;
+    Aircraft aircraft = {};
+    fillTagFields(&aircraft, plane);
+    if (isOnGround(plane) && !config::kAdsbShowGroundAircraft) {
+      s_tracks.remove(aircraft);
+      continue;
     }
     if (!plane["lat"].is<float>() || !plane["lon"].is<float>()) {
       continue;
     }
-    if (isOnGround(plane) && !config::kAdsbShowGroundAircraft) {
+    if (aircraft.hex[0] == '\0' && aircraft.callsign[0] == '\0') {
+      Serial.println("adsb: ignoring aircraft without an identifier");
       continue;
     }
-
-    s_aircraft[n].lat = plane["lat"].as<float>();
-    s_aircraft[n].lon = plane["lon"].as<float>();
-    s_aircraft[n].nose_deg = pickNoseHeading(plane);
-    s_aircraft[n].track_deg = pickTrackHeading(plane);
-    s_aircraft[n].gs_knots = pickGroundSpeed(plane);
-    fillTagFields(&s_aircraft[n], plane);
-    applyCachedEnrichment(&s_aircraft[n]);
-    ++n;
+    float position_age_sec = 0.0f;
+    readJsonFloat(plane, "seen_pos", &position_age_sec);
+    if (!std::isfinite(position_age_sec) || position_age_sec < 0.0f ||
+        position_age_sec * 1000.0f >= config::kAdsbAircraftRetentionMs) {
+      continue;
+    }
+    aircraft.lat = plane["lat"].as<float>();
+    aircraft.lon = plane["lon"].as<float>();
+    aircraft.nose_deg = pickNoseHeading(plane);
+    aircraft.track_deg = pickTrackHeading(plane);
+    aircraft.gs_knots = pickGroundSpeed(plane);
+    applyCachedEnrichment(&aircraft);
+    if (s_tracks.update(aircraft, now,
+                        static_cast<uint32_t>(position_age_sec * 1000.0f))) {
+      ++n;
+    }
   }
 
-  s_aircraft_count = n;
-  Serial.printf("adsb: %u aircraft\n", static_cast<unsigned>(n));
+  Serial.printf("adsb: %u reports, %u tracked aircraft\n",
+                static_cast<unsigned>(n),
+                static_cast<unsigned>(s_tracks.count()));
   return true;
 }
 
 bool enrichOnePending() {
   const unsigned long now = millis();
-  if (s_aircraft_count == 0 ||
+  if (s_tracks.count() == 0 ||
       (s_last_enrichment_failure_ms != 0 &&
        now - s_last_enrichment_failure_ms <
            config::kFlightLookupFailureBackoffMs) ||
@@ -619,8 +644,8 @@ bool enrichOnePending() {
 
   size_t candidate_index = kMaxAircraft;
   float candidate_dist_sq = FLT_MAX;
-  for (size_t index = 0; index < s_aircraft_count; ++index) {
-    Aircraft& plane = s_aircraft[index];
+  for (size_t index = 0; index < s_tracks.count(); ++index) {
+    Aircraft& plane = s_tracks.data()[index];
     if (plane.hex[0] == '\0' && plane.callsign[0] == '\0') {
       continue;
     }
@@ -644,7 +669,7 @@ bool enrichOnePending() {
     return false;
   }
 
-  Aircraft& plane = s_aircraft[candidate_index];
+  Aircraft& plane = s_tracks.data()[candidate_index];
   s_last_enrichment_lookup_ms = now;
   EnrichmentCacheEntry* entry = cacheSlotFor(plane, now);
   *entry = {};

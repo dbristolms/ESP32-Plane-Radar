@@ -12,24 +12,15 @@ namespace ui::radar {
 namespace {
 
 constexpr char kPrefsNamespace[] = "planeradar";
-constexpr char kPrefsRangeKey[] = "rangeIdx";
 constexpr char kPrefsMilesKey[] = "useMiles";
 constexpr char kPrefsRunwaysKey[] = "showRwys";
-constexpr uint8_t kDefaultRangeIndex = 1;  // 10 km ring
+constexpr uint8_t kDefaultRangeIndex = 0;  // 5 km ring
 constexpr float kKmPerMile = 1.609344f;
 
 Preferences s_prefs;
 uint8_t s_range_index = kDefaultRangeIndex;
-bool s_use_miles = false;
+bool s_use_miles = true;
 bool s_show_runways = true;
-
-void saveRangeIndex() {
-  if (!s_prefs.begin(kPrefsNamespace, false)) {
-    return;
-  }
-  s_prefs.putUChar(kPrefsRangeKey, s_range_index);
-  s_prefs.end();
-}
 
 void saveUseMiles() {
   if (!s_prefs.begin(kPrefsNamespace, false)) {
@@ -62,20 +53,17 @@ bool portalCheckboxChecked(const char* value) {
 }  // namespace
 
 void rangeInit() {
+  s_range_index = kDefaultRangeIndex;
   if (!s_prefs.begin(kPrefsNamespace, true)) {
     return;
   }
-  const uint8_t saved = s_prefs.getUChar(kPrefsRangeKey, kDefaultRangeIndex);
-  s_range_index =
-      (saved < kRangePresetCount) ? saved : kDefaultRangeIndex;
-  s_use_miles = s_prefs.getBool(kPrefsMilesKey, false);
+  s_use_miles = s_prefs.getBool(kPrefsMilesKey, true);
   s_show_runways = s_prefs.getBool(kPrefsRunwaysKey, true);
   s_prefs.end();
 }
 
 void rangeNext() {
-  s_range_index = static_cast<uint8_t>((s_range_index + 1) % kRangePresetCount);
-  saveRangeIndex();
+  s_range_index = static_cast<uint8_t>(nextRangeIndex(s_range_index));
 }
 
 const RangePreset& rangeCurrent() { return kRangePresets[s_range_index]; }
@@ -120,7 +108,7 @@ void formatCurrentRing3Label(char* buf, size_t len) {
 }
 
 void unitsReset() {
-  s_use_miles = false;
+  s_use_miles = true;
   s_show_runways = true;
   if (s_prefs.begin(kPrefsNamespace, false)) {
     s_prefs.remove(kPrefsMilesKey);

@@ -29,7 +29,7 @@ or PlatformIO's <strong>firmware.bin</strong>.</p>
 <input type="file" name="firmware" accept=".bin,application/octet-stream" required>
 <button type="submit">Install and restart</button></form>
 <p><small>Do not upload the merged/full flash image here. Keep power connected
-until the device restarts.</small></p><p><a href="/">Back to settings</a></p>
+until the device restarts.</small></p><p><a href="/">Back to main menu</a></p>
 </div></main></body></html>
 )HTML";
 
@@ -81,6 +81,19 @@ void handleUploadChunk() {
   }
   HTTPUpload& upload = web->upload();
 
+  if (upload.status == UPLOAD_FILE_ABORTED) {
+    if (s_in_progress) {
+      Update.abort();
+      if (s_upload_error.length() == 0) {
+        s_upload_error = "Upload aborted";
+      }
+      Serial.printf("OTA upload aborted: %s\n", s_upload_error.c_str());
+    }
+    s_in_progress = false;
+    s_upload_authenticated = false;
+    return;
+  }
+
   if (upload.status == UPLOAD_FILE_START) {
     s_upload_authenticated =
         web->authenticate(config::kOtaUsername, settings::otaPassword());
@@ -116,9 +129,6 @@ void handleUploadChunk() {
     } else {
       Serial.printf("OTA: wrote %u bytes\n", upload.totalSize);
     }
-  } else if (upload.status == UPLOAD_FILE_ABORTED) {
-    s_upload_error = "Upload aborted";
-    Update.end();
   }
 }
 
@@ -139,7 +149,8 @@ void handleUploadDone() {
         String("<!doctype html><meta name=viewport content='width=device-width'>"
                "<h1>Update failed</h1><p>") +
         (s_upload_error.length() != 0 ? s_upload_error : Update.errorString()) +
-        "</p><p><a href='/firmware'>Try again</a></p>";
+        "</p><p><a href='/firmware'>Try again</a></p>"
+        "<p><a href='/'>Back to main menu</a></p>";
     web->send(500, "text/html", message);
     Serial.printf("OTA failed: %s\n", s_upload_error.c_str());
     return;
@@ -149,7 +160,8 @@ void handleUploadDone() {
   web->send(
       200, "text/html",
       "<!doctype html><meta name=viewport content='width=device-width'>"
-      "<h1>Update installed</h1><p>Plane Radar is restarting...</p>");
+      "<h1>Update installed</h1><p>Plane Radar is restarting...</p>"
+      "<p><a href='/'>Back to main menu</a></p>");
   delay(250);
   web->client().stop();
   ESP.restart();
